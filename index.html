@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Optimized for mobile screens, prevents user zooming and scaling -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Spore Flight: Bioluminescent Canopy</title>
+  <!-- Google Fonts: VT323 for retro text, Outfit for sleek modern UI details -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Web app manifest settings for fullscreen mobile play -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+  <!-- Atmospheric outer blurred wrapper to display on desktop background -->
+  <div class="desktop-bg">
+    <div class="ambient-glow bg-glow-1"></div>
+    <div class="ambient-glow bg-glow-2"></div>
+  </div>
+
+  <!-- Main 9:16 Game Container -->
+  <div id="game-container">
+    <!-- Game Canvas -->
+    <canvas id="game-canvas"></canvas>
+    <div id="fever-vignette" class="fever-vignette"></div>
+
+    <!-- HUD Overlay (Current Score, Lives, Username, and Audio Status) -->
+    <div id="hud" class="ui-layer hidden">
+      <div class="hud-left">
+        <div id="lives-container" class="lives-container"></div>
+        <div class="scores-container font-retro">
+          <div class="score-item">
+            <span class="score-label">SCORE</span>
+            <span id="current-score" class="score-val">0</span>
+          </div>
+          <div class="score-item">
+            <span class="score-label">COINS</span>
+            <span id="hud-coins" class="score-val" style="color: #ffd700;">0</span>
+          </div>
+          <div class="score-item">
+            <span class="score-label">DIAMONDS</span>
+            <span id="hud-diamonds" class="score-val" style="color: #00baff;">0</span>
+          </div>
+          <div class="score-item" id="hud-combo-container" style="display: none; border-color: rgba(255, 215, 0, 0.3);">
+            <span class="score-label" style="color: #ffd700;">COMBO</span>
+            <span id="hud-combo" class="score-val" style="color: #ffd700; text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);">x1</span>
+          </div>
+          <div class="score-item">
+            <span class="score-label">BEST</span>
+            <span id="best-score" class="score-val">0</span>
+          </div>
+        </div>
+      </div>
+      <div id="hud-level-badge" class="username-badge font-retro hidden" style="position: absolute; left: 50%; transform: translateX(-50%); top: 12px; color: #ff3c69; border-color: rgba(255, 60, 105, 0.3); text-shadow: 0 0 5px rgba(255, 60, 105, 0.5); pointer-events: none; white-space: nowrap;">LEVEL 1</div>
+      <div class="hud-right">
+        <span id="username-display" class="username-badge font-retro">SPORE</span>
+        <button id="sound-btn" class="icon-btn" aria-label="Toggle Sound">
+          <svg id="sound-on-icon" viewBox="0 0 24 24" width="24" height="24">
+            <path fill="currentColor" d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.77 16.5,12M3,9V15H7L12,20V4L7,9H3Z"/>
+          </svg>
+          <svg id="sound-off-icon" viewBox="0 0 24 24" width="24" height="24" class="hidden">
+            <path fill="currentColor" d="M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.46 14,18.7V20.77C15.38,20.44 16.63,19.79 17.7,18.9L20.73,21.93L22,20.66L4.27,3M12,4V9.89L13.9,11.79C13.96,11.86 14,11.93 14,12V7.97C15.5,8.71 16.5,10.23 16.5,12C16.5,12.72 16.34,13.4 16.07,14L17.57,15.5C18.47,14.5 19,13.3 19,12C19,7.72 16,4.14 12,4Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Power-Ups Active HUD Bar -->
+    <div id="powerups-hud" class="ui-layer hidden" style="position: absolute; left: 16px; top: 120px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; z-index: 100;">
+      <div id="hud-magnet-timer" class="powerup-timer-bar font-retro" style="display: none; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.6); padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(0, 229, 255, 0.3); font-size: 0.8rem; color: #00e5ff; width: 125px;">
+        <span>MAGNET</span>
+        <div style="flex: 1; height: 6px; background: rgba(255, 255, 255, 0.15); border-radius: 3px; overflow: hidden; display: block;">
+          <div id="hud-magnet-progress" style="width: 100%; height: 100%; background: #00e5ff; box-shadow: 0 0 4px #00e5ff;"></div>
+        </div>
+      </div>
+      <div id="hud-shield-indicator" class="powerup-timer-bar font-retro" style="display: none; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.6); padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(0, 186, 255, 0.3); font-size: 0.8rem; color: #00baff; width: 125px;">
+        <span>SHIELD</span>
+        <span style="font-weight: bold; margin-left: auto; color: #00baff; text-shadow: 0 0 4px #00baff;">ACTIVE</span>
+      </div>
+    </div>
+
+    <!-- Username Screen Overlay -->
+    <div id="username-screen" class="ui-layer screen-overlay active">
+      <div class="glass-panel">
+        <h1 class="game-title font-retro">SPORE<br><span class="glow-text">FLIGHT</span></h1>
+        
+        <div class="username-form">
+          <label for="username-input" class="username-label font-retro">SPORE IDENTIFIER</label>
+          <input type="text" id="username-input" class="username-field font-retro" placeholder="SPORE..." maxlength="12" autofocus>
+        </div>
+
+        <button id="username-submit-btn" class="action-btn font-retro blink">START!</button>
+      </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="ui-layer screen-overlay hidden">
+      <div class="glass-panel">
+        <h1 class="game-title font-retro">SPORE<br><span class="glow-text">FLIGHT</span></h1>
+        
+        <!-- Spacing container for the hovering mushroom -->
+        <div style="height: 70px;"></div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 85%; max-width: 290px; pointer-events: auto;">
+          <button id="start-game-btn" class="action-btn font-retro blink" style="width: 100%; max-width: none; font-size: 2.2rem; margin: 0 0 8px 0; padding: 18px 0; text-shadow: 0 0 10px rgba(0, 242, 195, 0.6);">CLICK TO FLAP</button>
+          <div style="display: flex; gap: 8px; width: 100%;">
+            <button id="shop-btn" class="action-btn font-retro" style="flex: 1; font-size: 1.05rem; background: rgba(0, 242, 195, 0.15); border-color: #00f2c3; color: #00f2c3; margin: 0; padding: 8px 0;">SHOP</button>
+            <button id="achievements-btn" class="action-btn font-retro" style="flex: 1; font-size: 1.05rem; background: rgba(255, 215, 0, 0.15); border-color: #ffd700; color: #ffd700; margin: 0; padding: 8px 0;">BADGES</button>
+            <button id="adventure-btn" class="action-btn font-retro" style="flex: 1; font-size: 1.05rem; background: rgba(255, 60, 105, 0.15); border-color: #ff3c69; color: #ff3c69; margin: 0; padding: 8px 0; display: flex; align-items: center; justify-content: center; gap: 4px;">
+              <span>ADV</span>
+              <svg id="adventure-lock-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                <path d="M18,8H17V6A5,5 0 0,0 12,1A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8M9,6A3,3 0 0,1 12,3A3,3 0 0,1 15,6V8H9V6M18,20H6V10H18V20M12,13A1.5,1.5 0 0,0 10.5,14.5C10.5,15.14 10.9,15.7 11.5,15.9V18H12.5V15.9C13.1,15.7 13.5,15.14 13.5,14.5A1.5,1.5 0 0,0 12,13Z"/>
+              </svg>
+            </button>
+          </div>
+          <button id="quests-btn" class="action-btn font-retro" style="width: 100%; font-size: 1.05rem; background: rgba(189, 0, 255, 0.15); border-color: #bd00ff; color: #bd00ff; margin: 0; padding: 8px 0; display: flex; align-items: center; justify-content: center; gap: 6px; position: relative;">
+            <span>DAILY QUESTS</span>
+            <span id="quests-badge" class="quest-badge-alert hidden" style="position: absolute; top: -5px; right: -5px; background: #ff3c69; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 1.5px solid #030807; box-shadow: 0 0 8px rgba(255, 60, 105, 0.8);">!</span>
+          </button>
+        </div>
+        
+        <div class="start-scores-container">
+          <!-- Left side: Coins and Diamonds stacked vertically with icons -->
+          <div class="start-scores-left">
+            <!-- Coins Row -->
+            <div class="start-icon-row">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ffd700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.5)); display: block;">
+                <circle cx="12" cy="12" r="8" fill="rgba(255, 215, 0, 0.2)" stroke-width="2"/>
+                <circle cx="12" cy="12" r="2.5" fill="#ffd700"/>
+              </svg>
+              <span class="start-icon-val font-retro" id="start-coins-val" style="color: #ffd700;">0</span>
+            </div>
+            <!-- Diamonds Row -->
+            <div class="start-icon-row">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linejoin="round" style="filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.5)); display: block;">
+                <path d="M12 3L3 12l9 9 9-9L12 3z" fill="rgba(0, 229, 255, 0.2)"/>
+                <path d="M12 7L7 12l5 5 5-5-5-5z" fill="#00e5ff"/>
+              </svg>
+              <span class="start-icon-val font-retro" id="start-diamonds-val" style="color: #00baff;">0</span>
+            </div>
+          </div>
+
+          <!-- Right side: Score and Best Score next to each other -->
+          <div class="start-scores-right">
+            <div class="start-score-item" style="align-items: center; gap: 2px;">
+              <span class="start-score-label" style="font-size: 0.7rem; letter-spacing: 1px;">SCORE</span>
+              <span class="start-score-val font-retro" id="start-round-score" style="font-size: 1.6rem; line-height: 1; color: #fff; text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);">0</span>
+            </div>
+            <div class="start-score-item" style="align-items: center; gap: 2px;">
+              <span class="start-score-label" style="font-size: 0.7rem; letter-spacing: 1px;">BEST</span>
+              <span class="start-score-val font-retro" id="start-best-score" style="font-size: 1.6rem; line-height: 1; color: var(--color-neon-blue); text-shadow: 0 0 8px rgba(0, 186, 255, 0.4);">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen Overlay -->
+    <div id="game-over-screen" class="ui-layer screen-overlay hidden">
+      <div class="glass-panel game-over-panel">
+        <canvas id="tired-mushroom-canvas" width="130" height="130" class="tired-mushroom-art"></canvas>
+        <h2 class="game-over-title font-retro text-red glow-red">OUT OF BREATH!</h2>
+
+        <div class="score-summary">
+          <div class="summary-row">
+            <span class="summary-label">SCORE</span>
+            <span class="summary-val font-retro" id="over-final-score">0</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">BEST</span>
+            <span class="summary-val font-retro" id="over-best-score">0</span>
+          </div>
+        </div>
+
+        <!-- New High Score Brag Card -->
+        <div id="brag-card" class="hidden" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 10px 0; border: 1px dashed rgba(255, 215, 0, 0.4); padding: 12px; border-radius: 12px; background: rgba(255, 215, 0, 0.05); box-shadow: 0 0 10px rgba(255, 215, 0, 0.1); box-sizing: border-box;">
+          <span style="font-family: var(--font-retro); font-size: 1.1rem; color: #ffd700; text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);">★ NEW RECORD UNLOCKED ★</span>
+          <div id="brag-rank-badge" style="font-family: var(--font-retro); font-size: 1.6rem; color: #00f2c3; text-shadow: 0 0 8px rgba(0, 242, 195, 0.6); line-height: 1.1;">SPORE CADET</div>
+          <button id="share-score-btn" class="action-btn font-retro" style="width: 90%; font-size: 1.05rem; padding: 8px 0; background: rgba(0, 242, 195, 0.2); border-color: #00f2c3; color: #00f2c3; margin: 6px 0 0 0; cursor: pointer;">SHARE SCORE</button>
+        </div>
+
+        <!-- Restore Lives / Revive Buttons -->
+        <div class="revive-buttons-container" style="flex-direction: column; width: 100%; gap: 10px; pointer-events: auto;">
+          <button id="revive-5-btn" class="revive-btn font-retro blink" style="width: 100%; font-size: 1.15rem; padding: 14px 10px;">REST 1 MINUTE (+5 LIVES)</button>
+          <button id="revive-10-btn" class="revive-btn font-retro blink" style="width: 100%; font-size: 1.15rem; padding: 14px 10px;">WATCH AD (+10 LIVES)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Adventure Collision Screen Overlay -->
+    <div id="adventure-over-screen" class="ui-layer screen-overlay hidden" style="pointer-events: auto; background: rgba(7, 7, 20, 0.9) !important; z-index: 175;">
+      <div class="glass-panel adventure-over-panel" style="gap: 16px !important; border: 1px solid rgba(255, 60, 105, 0.3); width: 85%; max-width: 320px; background: rgba(10, 5, 12, 0.95) !important; padding: 30px 20px !important;">
+        <canvas id="adventure-mushroom-canvas" width="130" height="130" class="tired-mushroom-art"></canvas>
+        <h2 class="font-retro glow-text" id="adventure-over-title" style="font-size: 2.2rem; color: #ff3c69; text-shadow: 0 0 10px rgba(255, 60, 105, 0.6); margin-bottom: 5px;">COLLISION!</h2>
+        
+        <div style="font-size: 1.2rem; color: #fff; display: flex; flex-direction: column; gap: 6px; align-items: center; margin-bottom: 10px;" class="font-retro">
+          <div id="adventure-level-name" style="color: #00f2c3; font-weight: bold; text-shadow: 0 0 5px rgba(0, 242, 195, 0.4);">LEVEL X</div>
+          <div style="font-size: 0.95rem; color: #9bbbb7;">SCORE REACHED: <span id="adventure-final-score" style="color: #fff; font-weight: bold; font-size: 1.3rem;">0</span></div>
+        </div>
+        
+        <div style="display: flex; gap: 12px; width: 100%; justify-content: center; pointer-events: auto;">
+          <button id="adventure-back-btn" class="action-btn font-retro" style="flex: 1; margin: 0; padding: 10px 0; font-size: 1.2rem; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: #fff; border-radius: 10px; cursor: pointer;">MENU</button>
+          <button id="adventure-flap-btn" class="action-btn font-retro blink" style="flex: 1; margin: 0; padding: 10px 0; font-size: 1.2rem; background: rgba(0, 242, 195, 0.2); border-color: #00f2c3; color: #00f2c3; border-radius: 10px; cursor: pointer; text-shadow: 0 0 5px rgba(0, 242, 195, 0.5);">FLAP</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rest Screen Overlay (Active when resting for 5 lives) -->
+    <div id="rest-screen" class="ui-layer screen-overlay hidden" style="pointer-events: auto;">
+      <div class="glass-panel rest-panel">
+        <h2 class="rest-title font-retro glow-text">SPORE RECOVERY</h2>
+        
+        <!-- Circle Timer & Character Animation -->
+        <div class="timer-container">
+          <svg class="timer-svg" viewBox="0 0 120 120">
+            <circle class="timer-bg" cx="60" cy="60" r="54"></circle>
+            <circle id="timer-progress" class="timer-fg" cx="60" cy="60" r="54"></circle>
+          </svg>
+          <!-- Small canvas inside the circle for character state animations -->
+          <canvas id="rest-animation-canvas" width="130" height="130"></canvas>
+        </div>
+        <div id="timer-text" class="font-retro">60</div>
+        
+        <p id="rest-status-text" class="rest-status font-retro">EXHAUSTED...</p>
+      </div>
+    </div>
+
+    <!-- Shop Screen Overlay (Active when viewing shop) -->
+    <div id="shop-screen" class="ui-layer screen-overlay hidden" style="pointer-events: auto; background: #061011 !important; z-index: 160;">
+      <div class="glass-panel shop-panel" style="gap: 16px !important; background: rgba(6, 16, 17, 0.96) !important; border: 1px solid rgba(0, 242, 195, 0.15); width: 88%;">
+        <h2 class="shop-title font-retro glow-text" style="font-size: 2.2rem; margin-bottom: 5px;">SPORE SHOP</h2>
+        
+        <div class="shop-coins-display font-retro" style="font-size: 1.3rem; color: #ffd700; display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%;">
+          <span>COINS: <span id="shop-coins-val" style="font-size: 1.5rem; color: #ffd700;">0</span></span>
+          <span style="color: #ffffff;">BEST: <span id="shop-best-val" style="font-size: 1.5rem; color: #ffffff;">0</span></span>
+        </div>
+        
+        <!-- Shop items container -->
+        <div id="shop-items-container" style="display: flex; flex-direction: column; gap: 12px; width: 100%; max-height: 250px; overflow-y: auto; padding: 5px;">
+          <!-- Items will be generated dynamically -->
+        </div>
+        
+        <button id="close-shop-btn" class="action-btn font-retro" style="width: 85%; max-width: 200px; font-size: 1.2rem; margin-top: 10px; pointer-events: auto;">BACK</button>
+      </div>
+    </div>
+
+    <!-- Achievements Screen Overlay -->
+    <div id="achievements-screen" class="ui-layer screen-overlay hidden" style="pointer-events: auto; background: #0b0c10 !important; z-index: 165;">
+      <div class="glass-panel achievements-panel" style="gap: 16px !important; background: rgba(11, 12, 16, 0.96) !important; border: 1px solid rgba(255, 215, 0, 0.15); width: 88%; padding: 24px 16px !important;">
+        <h2 class="font-retro glow-text" style="font-size: 2.2rem; color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.6); margin-bottom: 5px;">ACHIEVEMENTS</h2>
+        
+        <div id="achievements-list-container" style="display: flex; flex-direction: column; gap: 10px; width: 100%; max-height: 270px; overflow-y: auto; padding: 5px 2px;">
+          <!-- Items will be generated dynamically -->
+        </div>
+        
+        <button id="close-achievements-btn" class="action-btn font-retro" style="width: 85%; max-width: 200px; font-size: 1.2rem; margin-top: 10px; pointer-events: auto; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: #fff;">BACK</button>
+      </div>
+    </div>
+
+    <!-- Quests Screen Overlay -->
+    <div id="quests-screen" class="ui-layer screen-overlay hidden" style="pointer-events: auto; background: #0b0c10 !important; z-index: 166;">
+      <div class="glass-panel quests-panel" style="gap: 16px !important; background: rgba(11, 12, 16, 0.96) !important; border: 1px solid rgba(189, 0, 255, 0.15); width: 88%; padding: 24px 16px !important;">
+        <h2 class="font-retro glow-text" style="font-size: 2.2rem; color: #bd00ff; text-shadow: 0 0 10px rgba(189, 0, 255, 0.6); margin-bottom: 2px;">DAILY QUESTS</h2>
+        <div id="quests-reset-timer" class="font-retro" style="font-size: 0.85rem; color: #8fa8a5; margin-bottom: 5px;">RESETS IN: --:--:--</div>
+        
+        <div id="quests-list-container" style="display: flex; flex-direction: column; gap: 10px; width: 100%; max-height: 270px; overflow-y: auto; padding: 5px 2px;">
+          <!-- Quests will be injected dynamically -->
+        </div>
+
+        <button id="close-quests-btn" class="action-btn font-retro" style="width: 85%; max-width: 200px; font-size: 1.2rem; margin-top: 10px; pointer-events: auto; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: #fff;">BACK</button>
+      </div>
+    </div>
+
+    <!-- Levels Screen Overlay -->
+    <div id="levels-screen" class="ui-layer screen-overlay hidden" style="pointer-events: auto; background: #070714 !important; z-index: 170;">
+      <div class="glass-panel levels-panel" style="gap: 15px !important; background: rgba(7, 7, 20, 0.96) !important; border: 1px solid rgba(255, 60, 105, 0.2); width: 88%; max-width: 380px; padding: 24px 18px !important;">
+        <h2 class="levels-title font-retro glow-text" style="font-size: 2.2rem; color: #ff3c69; text-shadow: 0 0 10px rgba(255, 60, 105, 0.6); margin-bottom: 5px;">LEVELS</h2>
+        
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; padding: 5px 0;">
+          <button class="level-select-btn font-retro" data-level="1" style="background: rgba(255, 235, 59, 0.05); border: 1px solid rgba(255, 235, 59, 0.2); color: #ffeb3b; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">1</button>
+          <button class="level-select-btn font-retro" data-level="2" style="background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.2); color: #00e5ff; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">2</button>
+          <button class="level-select-btn font-retro" data-level="3" style="background: rgba(255, 170, 0, 0.05); border: 1px solid rgba(255, 170, 0, 0.2); color: #ffaa00; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">3</button>
+          <button class="level-select-btn font-retro" data-level="4" style="background: rgba(255, 60, 105, 0.05); border: 1px solid rgba(255, 60, 105, 0.2); color: #ff3c69; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">4</button>
+          <button class="level-select-btn font-retro" data-level="5" style="background: rgba(189, 0, 255, 0.05); border: 1px solid rgba(189, 0, 255, 0.2); color: #bd00ff; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">5</button>
+          <button class="level-select-btn font-retro" data-level="6" style="background: rgba(255, 110, 0, 0.05); border: 1px solid rgba(255, 110, 0, 0.2); color: #ff6e00; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">6</button>
+          <button class="level-select-btn font-retro" data-level="7" style="background: rgba(50, 255, 0, 0.05); border: 1px solid rgba(50, 255, 0, 0.2); color: #32ff00; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">7</button>
+          <button class="level-select-btn font-retro" data-level="8" style="background: rgba(224, 36, 118, 0.05); border: 1px solid rgba(224, 36, 118, 0.2); color: #e02476; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease;">8</button>
+          <button class="level-select-btn font-retro" data-level="9" style="background: rgba(0, 255, 200, 0.08); border: 1px solid rgba(0, 255, 200, 0.3); color: #00ffc8; padding: 12px 0; font-size: 1.4rem; border-radius: 10px; cursor: pointer; transition: all 0.2s ease; font-weight: bold; text-shadow: 0 0 5px rgba(0,255,200,0.5);">9</button>
+        </div>
+        
+        <!-- Dynamic Description Box -->
+        <div id="level-desc-box" class="font-retro" style="background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 60, 105, 0.2); padding: 10px 14px; border-radius: 12px; width: 100%; min-height: 85px; font-size: 0.95rem; color: #ccc; text-align: left; line-height: 1.35; pointer-events: auto;">
+          <div id="level-desc-name" style="font-weight: bold; color: #ff3c69; font-size: 1.1rem; margin-bottom: 3px; text-shadow: 0 0 6px rgba(255, 60, 105, 0.4);">SELECT A LEVEL</div>
+          <div id="level-desc-details" style="font-family: var(--font-sans); font-size: 0.85rem; color: #9bbbb7;">Hover or tap a level to reveal its unique flapping trial. All levels start at Score 0.</div>
+        </div>
+
+        <button id="close-levels-btn" class="action-btn font-retro" style="width: 85%; max-width: 200px; font-size: 1.2rem; margin-top: 5px; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: #fff; pointer-events: auto; padding: 8px 0;">BACK</button>
+      </div>
+    </div>
+
+    <!-- Unlock Adventure Modal -->
+    <div id="unlock-adventure-modal" class="ui-layer screen-overlay hidden" style="pointer-events: auto; background: rgba(0, 0, 0, 0.8) !important; z-index: 180;">
+      <div class="glass-panel" style="gap: 16px !important; border: 1px solid rgba(255, 215, 0, 0.3); width: 80%; max-width: 320px; background: rgba(10, 8, 3, 0.95) !important;">
+        <h2 class="font-retro glow-text" style="font-size: 1.8rem; color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.6); margin-bottom: 5px;">UNLOCK MODE</h2>
+        <p class="font-retro" style="font-size: 1rem; color: #fff; line-height: 1.5; margin: 10px 0;">
+          Unlock Adventure Mode?
+        </p>
+        <div style="font-size: 0.95rem; color: #ccc; display: flex; flex-direction: column; gap: 6px; align-items: center; margin-bottom: 15px;">
+          <div>Cost: <span id="unlock-cost-coins" style="color: #ffd700; font-weight: bold;">0 COINS</span> & <span id="unlock-cost-diamonds" style="color: #00baff; font-weight: bold;">0 DIAMONDS</span></div>
+          <div style="font-size: 0.8rem; color: #888; margin-top: 4px;">
+            You have: <span id="unlock-have-coins" style="color: #ffd700;">0</span> C, <span id="unlock-have-diamonds" style="color: #00baff;">0</span> D
+          </div>
+        </div>
+        
+        <div style="display: flex; gap: 12px; width: 100%; justify-content: center;">
+          <button id="confirm-unlock-btn" class="action-btn font-retro" style="margin: 0; padding: 10px 18px; font-size: 1.1rem; background: rgba(0, 242, 195, 0.2); border-color: #00f2c3; color: #00f2c3; pointer-events: auto;">UNLOCK</button>
+          <button id="cancel-unlock-btn" class="action-btn font-retro" style="margin: 0; padding: 10px 18px; font-size: 1.1rem; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: #fff; pointer-events: auto;">CANCEL</button>
+        </div>
+      </div>
+    </div>
+  </div>  
+  <!-- Float card for easy mobile connection -->
+  <div id="mobile-connect-card" class="hidden">
+    <div class="qr-card-glow"></div>
+    <div class="qr-card-header">
+      <h3 class="qr-card-title font-retro">PLAY ON <span class="glow-text">IPHONE</span></h3>
+      <p class="qr-card-subtitle">Scan to fly on mobile</p>
+    </div>
+    <div class="qr-code-wrapper">
+      <canvas id="qr-canvas"></canvas>
+    </div>
+    <div class="qr-card-footer">
+      <div class="url-badge">
+        <span id="mobile-url-display">http://localhost:8080</span>
+      </div>
+      <p class="qr-help-text">Ensure your iPhone is on the same Wi-Fi network as this Mac.</p>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
